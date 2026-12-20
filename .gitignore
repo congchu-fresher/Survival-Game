@@ -1,0 +1,14 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Logs & temporary files
+*.log
+*.tmp
+node_modules/
+
+# Redundant extracted mod archive (game uses clean assets/weather_wonders/ PNGs)
+assets/WeatherWonders/

@@ -1,0 +1,429 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tileset Debugger</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 24px;
+            background: #111827;
+            color: #e5e7eb;
+            font-family: Consolas, monospace;
+        }
+
+        h1 {
+            color: #60a5fa;
+            margin-top: 0;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 280px;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .panel {
+            background: #1f2937;
+            border: 1px solid #374151;
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 9px 14px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        button:hover {
+            background: #3b82f6;
+        }
+
+        .canvas-container {
+            overflow: auto;
+            max-height: 75vh;
+            background: #0b1020;
+            border: 1px solid #4b5563;
+            padding: 12px;
+            border-radius: 6px;
+        }
+
+        canvas {
+            display: block;
+            image-rendering: pixelated;
+            cursor: crosshair;
+            max-width: none;
+        }
+
+        .info-title {
+            color: #93c5fd;
+            font-size: 16px;
+            margin-bottom: 15px;
+        }
+
+        .info-item {
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #374151;
+        }
+
+        .info-label {
+            color: #9ca3af;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            color: #facc15;
+            font-size: 19px;
+            font-weight: bold;
+        }
+
+        .main-id {
+            font-size: 38px;
+            color: #4ade80;
+        }
+
+        .hint {
+            color: #9ca3af;
+            font-size: 12px;
+            line-height: 1.7;
+            margin-top: 15px;
+        }
+
+        .zoom-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        #zoomValue {
+            color: #4ade80;
+        }
+
+        .copy-button {
+            width: 100%;
+            background: #059669;
+            margin-top: 10px;
+        }
+
+        .copy-button:hover {
+            background: #10b981;
+        }
+
+        .status {
+            color: #4ade80;
+            font-size: 12px;
+            margin-top: 10px;
+            min-height: 18px;
+        }
+
+        @media (max-width: 850px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<h1>Tileset Debugger</h1>
+
+<div class="panel" style="margin-bottom: 20px;">
+    <div>Tileset: Tiled.png</div>
+    <div>Kích thước ảnh: 624 × 500 px</div>
+    <div>Tile: 16 × 16 px</div>
+    <div>39 cột × 31 hàng</div>
+    <div>Tổng số tile: 1209</div>
+    <div>Tile ID sử dụng trong game: 1–1209</div>
+</div>
+
+<div class="layout">
+
+    <div class="panel">
+
+        <div class="toolbar">
+            <button onclick="setZoom(2)">2x</button>
+            <button onclick="setZoom(3)">3x</button>
+            <button onclick="setZoom(4)">4x</button>
+            <button onclick="setZoom(6)">6x</button>
+            <button onclick="setZoom(8)">8x</button>
+            <button onclick="toggleGrid()">Bật / Tắt lưới</button>
+        </div>
+
+        <div class="canvas-container">
+            <canvas id="tilesetCanvas"></canvas>
+        </div>
+
+        <div class="hint">
+            CLICK: Chọn tile và xem ID.<br>
+            HOVER: Xem trước tile đang trỏ chuột.<br>
+            LƯU Ý: ID được tính theo thứ tự từ trái sang phải,
+            từ trên xuống dưới.
+        </div>
+
+    </div>
+
+    <div class="panel">
+
+        <div class="info-title">THÔNG TIN TILE</div>
+
+        <div class="info-item">
+            <div class="info-label">TILE ID (1-BASED)</div>
+            <div class="info-value main-id" id="tileId">---</div>
+        </div>
+
+        <div class="info-item">
+            <div class="info-label">TILE ID (0-BASED)</div>
+            <div class="info-value" id="tileId0">---</div>
+        </div>
+
+        <div class="info-item">
+            <div class="info-label">CỘT (COLUMN)</div>
+            <div class="info-value" id="tileCol">---</div>
+        </div>
+
+        <div class="info-item">
+            <div class="info-label">HÀNG (ROW)</div>
+            <div class="info-value" id="tileRow">---</div>
+        </div>
+
+        <div class="info-item">
+            <div class="info-label">PIXEL POSITION</div>
+            <div class="info-value" id="tilePosition">---</div>
+        </div>
+
+        <div class="info-item">
+            <div class="info-label">KÍCH THƯỚC</div>
+            <div class="info-value">16 × 16</div>
+        </div>
+
+        <button class="copy-button" onclick="copyTileId()">
+            COPY TILE ID
+        </button>
+
+        <div class="status" id="status"></div>
+
+        <div class="hint">
+            Công thức:<br>
+            tileId = row × 39 + column + 1
+            <br><br>
+            Dùng Tile ID 1-based trực tiếp
+            trong src/world.js.
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+    const TILE = 16;
+    const COLS = 39;
+    const ROWS = 31;
+
+    const canvas = document.getElementById("tilesetCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const img = new Image();
+    img.src = "assets/Tileset/Tiled.png";
+
+    let zoom = 3;
+    let showGrid = true;
+
+    let selectedTile = null;
+    let hoveredTile = null;
+
+    canvas.width = 624;
+    canvas.height = 500;
+
+    img.onload = () => {
+        render();
+    };
+
+    img.onerror = () => {
+        document.getElementById("status").textContent =
+            "Không thể tải ảnh. Kiểm tra đường dẫn Tiled.png.";
+    };
+
+    function setZoom(value) {
+        zoom = value;
+        render();
+    }
+
+    function toggleGrid() {
+        showGrid = !showGrid;
+        render();
+    }
+
+    function render() {
+        if (!img.complete || !img.naturalWidth) return;
+
+        canvas.width = 624 * zoom;
+        canvas.height = 500 * zoom;
+
+        ctx.imageSmoothingEnabled = false;
+
+        ctx.drawImage(
+            img,
+            0, 0, 624, 500,
+            0, 0, 624 * zoom, 500 * zoom
+        );
+
+        if (showGrid) {
+            drawGrid();
+        }
+
+        if (hoveredTile) {
+            drawTileHighlight(hoveredTile, "#38bdf8", 2);
+        }
+
+        if (selectedTile) {
+            drawTileHighlight(selectedTile, "#facc15", 3);
+        }
+    }
+
+    function drawGrid() {
+        ctx.beginPath();
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.45)";
+        ctx.lineWidth = 1;
+
+        for (let c = 0; c <= COLS; c++) {
+            const x = c * TILE * zoom;
+
+            ctx.moveTo(x, 0);
+            ctx.lineTo(x, canvas.height);
+        }
+
+        for (let r = 0; r <= ROWS; r++) {
+            const y = r * TILE * zoom;
+
+            ctx.moveTo(0, y);
+            ctx.lineTo(canvas.width, y);
+        }
+
+        ctx.stroke();
+    }
+
+    function drawTileHighlight(tile, color, width) {
+        const x = tile.col * TILE * zoom;
+        const y = tile.row * TILE * zoom;
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width * zoom;
+        ctx.strokeRect(
+            x + ctx.lineWidth / 2,
+            y + ctx.lineWidth / 2,
+            TILE * zoom - ctx.lineWidth,
+            TILE * zoom - ctx.lineWidth
+        );
+    }
+
+    function getTileFromMouse(event) {
+        const rect = canvas.getBoundingClientRect();
+
+        const x = (event.clientX - rect.left) / zoom;
+        const y = (event.clientY - rect.top) / zoom;
+
+        const col = Math.floor(x / TILE);
+        const row = Math.floor(y / TILE);
+
+        if (
+            col < 0 || col >= COLS ||
+            row < 0 || row >= ROWS
+        ) {
+            return null;
+        }
+
+        const id0 = row * COLS + col;
+
+        if (id0 >= 1209) return null;
+
+        return {
+            id: id0 + 1,
+            id0,
+            col,
+            row,
+            x: col * TILE,
+            y: row * TILE
+        };
+    }
+
+    function updateInfo(tile) {
+        if (!tile) return;
+
+        document.getElementById("tileId").textContent = tile.id;
+        document.getElementById("tileId0").textContent = tile.id0;
+        document.getElementById("tileCol").textContent = tile.col;
+        document.getElementById("tileRow").textContent = tile.row;
+
+        document.getElementById("tilePosition").textContent =
+            `X: ${tile.x}, Y: ${tile.y}`;
+
+        document.getElementById("status").textContent = "";
+    }
+
+    canvas.addEventListener("mousemove", event => {
+        hoveredTile = getTileFromMouse(event);
+        render();
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+        hoveredTile = null;
+        render();
+    });
+
+    canvas.addEventListener("click", event => {
+        const tile = getTileFromMouse(event);
+
+        if (!tile) return;
+
+        selectedTile = tile;
+        updateInfo(tile);
+        render();
+    });
+
+    async function copyTileId() {
+        if (!selectedTile) {
+            document.getElementById("status").textContent =
+                "Hãy chọn một tile trước!";
+            return;
+        }
+
+        try {
+            await navigator.clipboard.writeText(
+                String(selectedTile.id)
+            );
+
+            document.getElementById("status").textContent =
+                "Đã sao chép Tile ID: " + selectedTile.id;
+        } catch (error) {
+            document.getElementById("status").textContent =
+                "Không thể truy cập Clipboard.";
+        }
+    }
+</script>
+
+</body>
+</html>

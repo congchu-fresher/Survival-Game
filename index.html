@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Island Adventure - Infinite World (Minecraft-Style Pixel RPG)</title>
+    <link rel="stylesheet" href="styles/base.css">
+    <link rel="stylesheet" href="styles/legacy_overlays.css">
+    <link rel="stylesheet" href="styles/ui_pack.css">
+</head>
+<body>
+
+    <!-- Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Tên tile dưới con trỏ chuột -->
+    <div id="tileInfo"><span class="tile-info-name"></span><span class="tile-info-pos"></span></div>
+
+    <!-- HUD Quick Controls -->
+    <div id="quickBar">
+        <button class="hud-btn" onclick="game.toggleCrafting()">📦 Craft [B]</button>
+        <button class="hud-btn" onclick="game.dropHeldItem()">🗑️ Vứt [Q]</button>
+        <button class="hud-btn" onclick="game.toggleWorldMap()">🗺️ Map [M]</button>
+        <button class="hud-btn" id="btnAudioToggle" onclick="toggleAudioHUD()">🔊 Sound</button>
+        <button class="hud-btn" onclick="game.togglePause()">⏸️ Menu [Esc]</button>
+    </div>
+
+
+    <!-- On-screen D-Pad for Mouse / Touch Movement
+    <div id="dpadContainer">
+        <button class="dpad-btn" onmousedown="game.keys['KeyW']=true" onmouseup="game.keys['KeyW']=false" ontouchstart="game.keys['KeyW']=true" ontouchend="game.keys['KeyW']=false">▲</button>
+        <div class="dpad-row">
+            <button class="dpad-btn" onmousedown="game.keys['KeyA']=true" onmouseup="game.keys['KeyA']=false" ontouchstart="game.keys['KeyA']=true" ontouchend="game.keys['KeyA']=false">◀</button>
+            <button class="dpad-btn" onmousedown="game.keys['KeyS']=true" onmouseup="game.keys['KeyS']=false" ontouchstart="game.keys['KeyS']=true" ontouchend="game.keys['KeyS']=false">▼</button>
+            <button class="dpad-btn" onmousedown="game.keys['KeyD']=true" onmouseup="game.keys['KeyD']=false" ontouchstart="game.keys['KeyD']=true" ontouchend="game.keys['KeyD']=false">▶</button>
+        </div>
+    </div> -->
+
+    <!-- Loading Screen Overlay -->
+    <div id="loadingOverlay" class="overlay">
+        <div class="modal-box">
+            <h1>ISLAND ADVENTURE</h1>
+            <h2>VÙNG ĐẤT BẤT TẬN</h2>
+            <div id="loadingBarContainer">
+                <div id="loadingProgress"></div>
+            </div>
+            <p id="loadingText">Đang khởi tạo thế giới vô tận & tải tài nguyên...</p>
+        </div>
+    </div>
+
+    <!-- Title Screen Overlay -->
+    <div id="titleScreen" class="overlay" style="display: none;">
+        <div class="modal-box">
+            <h1>ISLAND ADVENTURE</h1>
+            <h2>Pixel Survival & Procedural Noise World</h2>
+            <p>Khám phá quần đảo vô tận được tạo bằng thuật toán Simplex Noise! Sinh tồn, chặt cây, đào khoáng sản, xây dựng căn cứ, rèn vũ khí và tiêu diệt Trùm Đảo Chúa!</p>
+
+            <div style="margin: 20px 0;">
+                <button id="btnNewGame" class="btn btn-gold" onclick="confirmStartGame()">⚔️ Chơi Mới</button>
+                <button id="btnContinue" class="btn" onclick="game.continueGame()" style="display: none;">💾 Tiếp Tục</button>
+                <button class="btn" onclick="showControlsHelp()">📜 Hướng Dẫn</button>
+            </div>
+
+            <p style="font-size: 11px; color: #7f9ec2;">Tạo hình & Môi trường từ bộ CraftPix Island Adventure Minigame Kit</p>
+        </div>
+    </div>
+
+    <!-- Crafting & Inventory Modal -->
+    <div id="craftingModal" class="overlay" style="display: none;">
+        <div class="modal-box">
+            <div class="crafting-header">
+                <div>
+                    <h2 style="margin: 0; color: #f7d547;">📦 BÀN CHẾ TẠO & HÀNH TRANG</h2>
+                    <span style="font-size: 12px; color: #a4bedb;">Chế tạo công cụ, khối xây dựng và đổi đồ giữa Túi đồ & Hotbar</span>
+                </div>
+                <button class="btn btn-danger" style="padding: 4px 10px; margin: 0;" onclick="game.toggleCrafting()">✕ Đóng</button>
+            </div>
+
+            <div class="category-tabs">
+                <button class="tab-btn active" onclick="setCraftCategory('All', this)">Tất Cả</button>
+                <button class="tab-btn" onclick="setCraftCategory('Building', this)">Xây Dựng</button>
+                <button class="tab-btn" onclick="setCraftCategory('Tools', this)">Công Cụ</button>
+                <button class="tab-btn" onclick="setCraftCategory('Combat', this)">Vũ Khí & Giáp</button>
+                <button class="tab-btn" onclick="setCraftCategory('Survival', this)">Hồi Máu & Lửa</button>
+            </div>
+
+            <div class="crafting-body">
+                <div class="recipe-list" id="recipeList">
+                    <!-- Recipes generated dynamically -->
+                </div>
+
+                <div class="inventory-panel">
+                    <div class="inventory-title">🎒 Túi Đồ (Backpack - 16 ô)</div>
+                    <div class="inventory-grid" id="backpackGrid">
+                        <!-- Backpack slots -->
+                    </div>
+
+                    <div class="inventory-title" style="margin-top: 14px; color: #63c5ea;">⚡ Thanh Hotbar (8 ô - Phím 1-8)</div>
+                    <div class="hotbar-grid" id="modalHotbarGrid">
+                        <!-- Hotbar slots -->
+                    </div>
+
+                    <div style="margin-top: 12px; display: flex; gap: 6px;">
+                        <button id="btnDropSelected" class="btn btn-danger" style="flex: 1; padding: 6px; font-size: 12px; margin: 0;" onclick="game.dropSelectedItemFromModal()">🗑️ Vứt 1 Đồ Đang Chọn [Q]</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chest Modal -->
+    <div id="chestModal" class="overlay" style="display: none;">
+        <div class="modal-box" style="max-width: 820px;">
+            <div class="crafting-header">
+                <div>
+                    <h2 style="margin: 0; color: #f7d547;">📦 RƯƠNG KHO BÁU & TÚI ĐỒ</h2>
+                    <span style="font-size: 12px; color: #a4bedb;">Bấm vào 2 ô để hoán đổi, hoặc Shift+Click để chuyển nhanh</span>
+                </div>
+                <button class="btn btn-danger" style="padding: 4px 10px; margin: 0;" onclick="game.closeChestModal()">✕ Đóng</button>
+            </div>
+
+            <div style="display: flex; gap: 16px; text-align: left; margin: 12px 0;">
+                <div style="flex: 1; background: #101929; border: 2px solid #283e5c; padding: 12px; border-radius: 4px;">
+                    <div class="inventory-title" style="color: #ffd700;">📦 Kho Rương (16 ô)</div>
+                    <div class="inventory-grid" id="chestSlots"></div>
+                </div>
+
+                <div class="inventory-panel" style="width: 250px;">
+                    <div class="inventory-title">🎒 Túi Đồ (Backpack - 16 ô)</div>
+                    <div class="inventory-grid" id="chestBackpackGrid"></div>
+
+                    <div class="inventory-title" style="margin-top: 14px; color: #63c5ea;">⚡ Thanh Hotbar (8 ô)</div>
+                    <div class="hotbar-grid" id="chestHotbarGrid"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pause Menu Modal -->
+    <div id="pauseModal" class="overlay" style="display: none;">
+        <div class="modal-box">
+            <h1>TẠM DỪNG TRÒ CHƠI</h1>
+            <div style="margin: 16px 0;">
+                <button class="btn btn-gold" onclick="game.togglePause()">▶️ Tiếp Tục Chơi</button>
+                <button class="btn" onclick="game.findSafeSpawn(); game.togglePause();">📍 Gỡ Kẹt / Về Bãi Cỏ</button>
+                <button class="btn" onclick="manualSave()">💾 Lưu Game</button>
+                <button class="btn btn-danger" onclick="returnToTitle()">🏠 Về Menu Chính</button>
+            </div>
+
+            <div style="margin-top: 16px; text-align: left; background: #0e1724; padding: 12px; border-radius: 6px;">
+                <div style="font-size: 13px; font-weight: bold; margin-bottom: 8px; color: #f7d547;">Âm Lượng:</div>
+                <label style="font-size: 12px;">Hiệu ứng âm thanh (SFX): <input type="range" min="0" max="100" value="70" onchange="soundEngine.sfxVolume = this.value / 100"></label><br>
+                <label style="font-size: 12px;">Nhạc nền (BGM): <input type="range" min="0" max="100" value="40" onchange="soundEngine.musicVolume = this.value / 100"></label>
+            </div>
+        </div>
+    </div>
+
+    <!-- Game Over Modal -->
+    <div id="gameOverModal" class="overlay" style="display: none;">
+        <div class="modal-box">
+            <h1 style="color: #ff3333;">BẠN ĐÃ HY SINH!</h1>
+            <p>Cơn bão nhiệt đới và quái vật trên đảo đã đánh bại bạn. Hãy hồi sinh tại bãi cắm trại an toàn!</p>
+            <button class="btn btn-gold" onclick="respawnPlayer()">✨ Hồi Sinh Lại</button>
+            <button class="btn" onclick="returnToTitle()">Về Menu Chính</button>
+        </div>
+    </div>
+
+    <!-- Full World Map Modal -->
+    <div id="worldMapModal" class="overlay" style="display: none;">
+        <div class="modal-box">
+            <h1>BẢN ĐỒ QUẦN ĐẢO VÔ TẬN</h1>
+            <p>Bản đồ rada địa hình Simplex Noise xung quanh tọa độ hiện tại. Biểu tượng vương miện 👑 chỉ hướng Đảo Trùm!</p>
+            <canvas id="fullMapCanvas" width="480" height="360"></canvas>
+            <button class="btn" onclick="game.toggleWorldMap()">Đóng Bản Đồ [M]</button>
+        </div>
+    </div>
+
+    <!-- 1. Config & Global Helpers -->
+    <script src="src/config/constants.js"></script>
+    <script src="src/config/world_config.js"></script>
+    <script src="src/config/temperature_config.js"></script>
+    <script src="src/config/weather_effects_config.js?v=4"></script>
+    <script src="src/config/projectile_config.js"></script>
+    <script src="src/config/workspace_recipes.js"></script>
+    <script src="src/config/survival_realism_config.js"></script>
+    <script src="src/config/health_nutrition_config.js"></script>
+
+    <!-- 2. Static Game Data & Generated Tables -->
+    <script src="src/data/items.js"></script>
+    <script src="src/data/recipes.js"></script>
+    <script src="src/data/knapping_data.js"></script>
+    <script src="src/data/creatures.js"></script>
+    <script src="src/data/world_objects.js"></script>
+    <script src="src/data/tile_anims.js"></script>
+    <script src="src/data/ui_font_metrics.js"></script>
+
+    <!-- 3. Systems (Audio & Inventory) -->
+    <script src="src/systems/audio.js"></script>
+    <script src="src/systems/inventory.js"></script>
+    <script src="src/systems/area_build.js"></script>
+    <script src="src/systems/temperature_system.js"></script>
+    <script src="src/systems/weather_effects_engine.js?v=6"></script>
+    <script src="src/systems/water_interaction.js?v=1"></script>
+    <script src="src/systems/health_nutrition_system.js"></script>
+    <script src="src/systems/projectile_system.js"></script>
+    <script src="src/systems/crafting_workspace.js"></script>
+    <script src="src/systems/survival_realism.js"></script>
+    <script src="src/systems/material_processing.js"></script>
+    <script src="src/systems/tool_maintenance.js"></script>
+    <script src="src/systems/shelter_system.js"></script>
+
+    <!-- 4. Procedural World & Chunk Engine -->
+    <script src="src/world/simplex_noise.js"></script>
+    <script src="src/world/generator.js"></script>
+    <script src="src/world/chunk.js"></script>
+    <script src="src/world/world.js"></script>
+    <script src="src/world/world_traversal.js"></script>
+    <script src="src/world/world_spawner.js"></script>
+
+    <!-- 5. Entities (Player, Monsters, Particles) -->
+    <script src="src/entities/effects.js"></script>
+    <script src="src/entities/player.js"></script>
+    <script src="src/entities/monster.js"></script>
+
+    <!-- 6. UI Primitives & Pixel Theme -->
+    <script src="src/ui/life_bars.js"></script>
+    <script src="src/ui/pixel_font.js"></script>
+    <script src="src/ui/theme.js"></script>
+
+    <!-- 7. Canvas Rendering Pipeline -->
+    <script src="src/rendering/renderer.js?v=5"></script>
+    <script src="src/rendering/seed_panel.js"></script>
+    <script src="src/rendering/terrain_renderer.js"></script>
+    <script src="src/rendering/world_object_renderer.js"></script>
+    <script src="src/rendering/entity_renderer.js"></script>
+    <script src="src/rendering/lighting_weather.js?v=4"></script>
+
+    <!-- 8. UI Screens & Minigames -->
+    <script src="src/ui/knapping_ui.js"></script>
+    <script src="src/ui/sharp_stone_ui.js"></script>
+    <script src="src/ui/area_build_ui.js"></script>
+    <script src="src/ui/crafting_workspace_ui.js"></script>
+    <script src="src/ui/survival_stations_ui.js"></script>
+    <script src="src/ui/stump_physics_ui.js"></script>
+    <script src="src/ui/menu_save_ui.js"></script>
+    <script src="src/ui/ui_controller.js"></script>
+    <script src="src/ui/settings_ui.js"></script>
+    <script src="src/ui/title_ui.js"></script>
+    <script src="src/ui/hud_status.js"></script>
+    <script src="src/ui/health_nutrition_ui.js"></script>
+    <script src="src/ui/inventory_craft_ui.js"></script>
+    <script src="src/ui/minecraft_inventory_ui.js"></script>
+
+    <!-- 9. Core Game Controller & Bootstrap -->
+    <script src="src/core/game.js"></script>
+    <script src="src/core/input.js"></script>
+    <script src="src/core/player_actions.js"></script>
+    <script src="src/core/modals_map.js"></script>
+    <script src="src/core/save_manager.js"></script>
+    <script src="src/main.js"></script>
+</body>
+</html>
